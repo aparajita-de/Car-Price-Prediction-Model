@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CarPrice AI - 3D Car Valuation by Aparajita De</title>
+
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}">
+    
+    <!-- Fonts & Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Three.js for 3D effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <!-- 3D Canvas Background -->
+    <div id="canvas-3d"></div>
+    
+    <!-- Particle Canvas -->
+    <canvas id="particles-canvas"></canvas>
+
+    <!-- Creator Signature - Animated Badge -->
+    <div class="creator-signature">
+        <div class="creator-badge">
+            <div class="creator-name">✨ Aparajita De ✨</div>
+            <div class="creator-degree">B.Tech (AIML) • Class of 2024</div>
+            <div class="creator-tagline">"Transforming Raw Data into Intelligent Decisions"</div>
+        </div>
+    </div>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Header Section -->
+        <header class="header">
+            <h1 class="gradient-text">CarPrice AI</h1>
+            <div class="subtitle">Next-Gen Car Valuation Powered by Machine Learning</div>
+            
+            <!-- Stats Row -->
+            <div class="stats-row">
+                <div class="stat-item">
+                    <i class="fas fa-brain"></i>
+                    <span>AI-Powered</span>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-chart-line"></i>
+                    <span>95% Accuracy</span>
+                </div>
+                <div class="stat-item">
+                    <i class="fas fa-database"></i>
+                    <span>10K+ Listings</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Grid -->
+        <div class="main-grid">
+            <!-- Input Form Card -->
+            <div class="glass-card" id="inputCard">
+                <div class="card-title">
+                    <i class="fas fa-sliders-h"></i>
+                    Vehicle Specifications
+                </div>
+                
+                <form id="predictionForm">
+                    <div class="form-group">
+                        <label>
+                            <i class="fas fa-tag"></i>
+                            Select Brand
+                            <span class="tooltip-icon" data-tooltip="Choose your car's manufacturer">ⓘ</span>
+                        </label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-car"></i>
+                            <select class="form-control" id="brand" required>
+                                <option value="" disabled selected>— Select Brand —</option>
+                                {% for brand in brands %}
+                                <option value="{{ brand }}">{{ brand }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>
+                            <i class="fas fa-gas-pump"></i>
+                            Fuel Type
+                        </label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-fire"></i>
+                            <select class="form-control" id="fuel" required>
+                                <option value="" disabled selected>— Select Fuel Type —</option>
+                                <option value="Petrol">⛽ Petrol</option>
+                                <option value="Diesel">🛢️ Diesel</option>
+                                <option value="CNG">🌿 CNG</option>
+                                <option value="LPG">🔥 LPG</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>
+                            <i class="fas fa-calendar"></i>
+                            Manufacturing Year
+                        </label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-clock"></i>
+                            <input type="number" class="form-control" id="year" 
+                                   min="2000" max="2024" value="2018" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>
+                            <i class="fas fa-tachometer-alt"></i>
+                            Kilometers Driven
+                        </label>
+                        <div class="input-wrapper">
+                            <i class="fas fa-road"></i>
+                            <input type="number" class="form-control" id="kilometers" 
+                                   min="0" max="500000" value="45000" required>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="neon-button" id="predictBtn">
+                        <span>Predict Price</span>
+                        <i class="fas fa-magic"></i>
+                        <i class="fas fa-arrow-right"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Result Card - 3D Flip Effect -->
+            <div class="glass-card result-card" id="resultCard" style="display: none;">
+                <div class="result-inner">
+                    <!-- Front of card -->
+                    <div class="result-front">
+                        <div class="card-title">
+                            <i class="fas fa-chart-pie"></i>
+                            Valuation Report
+                        </div>
+                        
+                        <div class="price-tag" id="estimatedPrice">₹0</div>
+                        <div class="price-range" id="priceRange"></div>
+                        
+                        <div class="vehicle-details" style="margin-top: 30px;">
+                            <div class="detail-item">
+                                <span><i class="fas fa-car"></i> Vehicle</span>
+                                <span class="glow-text" id="vehicleDisplay">-</span>
+                            </div>
+                            <div class="detail-item">
+                                <span><i class="fas fa-calendar"></i> Age</span>
+                                <span class="glow-text" id="ageDisplay">-</span>
+                            </div>
+                            <div class="detail-item">
+                                <span><i class="fas fa-tachometer-alt"></i> Usage</span>
+                                <span class="glow-text" id="usageDisplay">-</span>
+                            </div>
+                        </div>
+
+                        <div class="market-badge" id="marketPosition"></div>
+                    </div>
+                    
+                    <!-- Back of card - Additional Info -->
+                    <div class="result-back">
+                        <i class="fas fa-robot" style="font-size: 3rem; color: var(--primary);"></i>
+                        <h3 style="margin: 20px 0;">AI Analysis Complete</h3>
+                        <div id="confidenceDisplay"></div>
+                        <div id="similarCarsDisplay"></div>
+                        <p style="margin-top: 20px; font-size: 0.9rem; opacity: 0.8;">
+                            Analysis by Aparajita De<br>
+                            B.Tech (AIML)
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Cards - 3D -->
+        <div class="stats-grid">
+            <div class="stat-card-3d">
+                <div class="stat-icon-3d">
+                    <i class="fas fa-chart-bar"></i>
+                </div>
+                <div class="stat-value" id="avgPrice">₹4.2L</div>
+                <div class="stat-label">Average Market Price</div>
+            </div>
+            <div class="stat-card-3d">
+                <div class="stat-icon-3d">
+                    <i class="fas fa-database"></i>
+                </div>
+                <div class="stat-value" id="totalListings">892</div>
+                <div class="stat-label">Cars in Database</div>
+            </div>
+            <div class="stat-card-3d">
+                <div class="stat-icon-3d">
+                    <i class="fas fa-clock"></i>
+                </div>
+                <div class="stat-value" id="avgAge">5.2</div>
+                <div class="stat-label">Average Age (Years)</div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="charts-section">
+            <div class="glass-card">
+                <div class="card-title">
+                    <i class="fas fa-chart-line"></i>
+                    Market Intelligence Dashboard
+                </div>
+                <div class="charts-grid">
+                    <div class="chart-container-3d">
+                        <h3><i class="fas fa-chart-bar"></i> Top Brands by Price</h3>
+                        <canvas id="brandChart"></canvas>
+                    </div>
+                    <div class="chart-container-3d">
+                        <h3><i class="fas fa-chart-line"></i> Price Trends by Year</h3>
+                        <canvas id="trendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <footer style="text-align: center; margin-top: 50px; padding: 20px; opacity: 0.7;">
+            <p>
+                <i class="fas fa-copyright"></i> 2024 CarPrice AI | 
+                Developed with <i class="fas fa-heart" style="color: var(--primary);"></i> by 
+                <span style="color: var(--primary);">Aparajita De</span> | 
+                B.Tech (AIML) ; CEMK'28
+            </p>
+        </footer>
+    </div>
+
+    <!-- Loading Animation -->
+    <div class="loading-container" id="loading">
+        <div class="loading-3d"></div>
+        <p style="margin-top: 30px; font-size: 1.2rem;">Analyzing Market Data...</p>
+        <p style="font-size: 0.9rem; opacity: 0.7;">Powered by Aparajita's ML Algorithm</p>
+    </div>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/three-effects.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/particles.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>
